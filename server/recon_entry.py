@@ -714,6 +714,74 @@ def save_dt360(ds, b, who):
                  "bearing": round(bearing), "distance_m": dist}
 
 
+# ── Progress summary (lab dashboard and the public read-only viewer) ──
+
+# Column holding the student's name and the street address, per workbook.
+SUMMARY_COLS = {
+    "stlouis": {"who": "completed_by", "addr": "complete_address"},
+    "marshall": {"who": "completed_by", "addr": "complete address"},
+    "montpelier": {"who": "Name", "addr": "complete address"},
+}
+PUBLIC_SECONDS = 300
+_public = {"at": 0, "data": None}
+_public_lock = threading.Lock()
+
+
+def _txt(v):
+    return str(v).strip() if v is not None else ""
+
+
+def _num(v):
+    try:
+        return round(float(v), 6)
+    except (TypeError, ValueError):
+        return None
+
+
+def site_summary(ds, names=True):
+    """Buildings per student (finished = status_u filled, like the form's "Not finished" filter)
+    and map points. names=False drops every student name, for the public viewer."""
+    c = SUMMARY_COLS.get(ds.key, {"who": "completed_by", "addr": "complete_address"})
+    by, pts, unnamed = {}, [], 0
+    for r in ds.all_rows():
+        who = _txt(r.get(c["who"]))
+        who = who[:1].upper() + who[1:]  # "kaya" and "Kaya" are one student
+        if not who:  # prefilled public data only, not an entry yet
+            if _txt(r.get("status_u")) or _txt(r.get(c["addr"])):
+                unnamed += 1
+            continue
+        done = bool(_txt(r.get("status_u")))
+        b = by.setdefault(who, {"total": 0, "done": 0})
+        b["total"] += 1
+        b["done"] += int(done)
+        la, lo = _num(r.get("latitude")), _num(r.get("longitude"))
+        if la is None or lo is None or not (-90 < la < 90 and -180 < lo < 180):
+            continue
+        p = {"s": who if names else "", "a": _txt(r.get(c["addr"])), "la": la, "lo": lo,
+             "oc": _txt(r.get("occupany_u")), "yr": _txt(r.get("year_built_u")),
+             "st": _txt(r.get("number_stories")), "ct": _txt(r.get("construction_type_u")),
+             "ds": _txt(r.get("status_u"))}
+        pts.append({k: v for k, v in p.items() if v not in ("", None)})
+    out = {"total": sum(v["total"] for v in by.values()),
+           "done": sum(v["done"] for v in by.values()), "points": pts}
+    if names:
+        out["students"] = dict(sorted(by.items(), key=lambda kv: (-kv[1]["total"], kv[0])))
+        out["unnamed"] = unnamed
+    else:
+        out["nstudents"] = len(by)
+    return out
+
+
+def public_summary():
+    """No student names, no row numbers or hashes. Cached so public traffic can't drive Graph calls."""
+    with _public_lock:
+        if _public["data"] is None or time.time() - _public["at"] > PUBLIC_SECONDS:
+            _public["data"] = {"built": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                               "sites": {k: site_summary(ds, names=False) for k, ds in DATASETS.items()}}
+            _public["at"] = time.time()
+        return _public["data"]
+
+
 class BadRequest(Exception):
     pass
 
@@ -746,10 +814,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Lab-Code, X-Entered-By, ngrok-skip-browser-warning")
             self.send_header("Access-Control-Max-Age", "600")
 
-    def send(self, code, obj):
+    def send(self, code, obj, public=False):
         body = json.dumps(obj, default=str).encode()
         self.send_response(code)
-        self.cors()
+        if public:  # read-only public data: any site may read it, no credentials
+            self.send_header("Access-Control-Allow-Origin", "*")
+        else:
+            self.cors()
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -798,6 +869,8 @@ class Handler(BaseHTTPRequestHandler):
             parts, ds, rest = self.route()
             if parts == ["api", "health"]:
                 return self.send(200, {"ok": True, "datasets": sorted(DATASETS)})
+            if parts == ["api", "public", "summary"]:
+                return self.send(200, public_summary(), public=True)
             if parts is None or not self.authed():
                 return parts is None and self.send(404, {"error": "not_found"})
             if ds is None:
