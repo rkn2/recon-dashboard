@@ -31,11 +31,12 @@ form (GitHub Pages) ──HTTPS──> Tailscale funnel ──> recon_entry.py o
 
 ## Endpoints
 
-All but `/api/health` need header `X-Lab-Code`.
+All but `/api/health` and `/api/public/summary` need header `X-Lab-Code`.
 
 | | |
 |---|---|
 | `GET /api/health` | up check |
+| `GET /api/public/summary` | read-only progress for the lab website (heritage3d-lab `surveys/`). Per site totals and map points with no student names, row numbers or hashes. Cached 5 minutes, open to any origin |
 | `GET /api/<dataset>/schema` | column names |
 | `GET /api/<dataset>/rows` | all non-empty rows, each with `_row` and `_hash` |
 | `PATCH /api/<dataset>/rows/<n>` | `{"hash": ..., "fields": {...}}` |
