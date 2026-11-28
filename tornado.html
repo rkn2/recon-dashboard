@@ -2034,6 +2034,16 @@ function initLandingMap(){
 // ── Boot ────────────────────────────────────────────────────────────
 loadLocal();
 try { const n = localStorage.getItem("tornado_db_user"); if(n) document.getElementById("uname").value = n; } catch(e) {}
+// Links from the progress dashboard (index.html) carry ?name=Kaya&mine=1: fill the Name box and show only that student's buildings.
+(function() {
+  const q = new URLSearchParams(location.search);
+  const nm = (q.get("name") || "").trim();
+  if (nm) {
+    document.getElementById("uname").value = nm;
+    try { localStorage.setItem("tornado_db_user", nm); } catch(e) {}
+  }
+  if (q.get("mine") === "1") { LF.mine = true; saveLF(); }
+})();
 document.getElementById("uname").onchange = function() { try { localStorage.setItem("tornado_db_user", this.value); } catch(e) {} };
 // Re-draw the list while typing, and only when "Mine" depends on the name. Re-drawing on change (blur)
 // replaced the list under the pointer, so the first click on a building after typing a name was lost.
