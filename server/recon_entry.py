@@ -742,18 +742,23 @@ def site_summary(ds, names=True):
     """Buildings per student (finished = status_u filled, like the form's "Not finished" filter)
     and map points. names=False drops every student name, for the public viewer."""
     c = SUMMARY_COLS.get(ds.key, {"who": "completed_by", "addr": "complete_address"})
-    by, pts, unnamed = {}, [], 0
+    by, pts, unnamed, ntot, ndone = {}, [], 0, 0, 0
     for r in ds.all_rows():
-        who = _txt(r.get(c["who"]))
-        who = who[:1].upper() + who[1:]  # "kaya" and "Kaya" are one student
-        if not who:  # prefilled public data only, not an entry yet
+        # The cell can name more than one student, "Kaya, Gianna"; each gets the building in their count.
+        whos = [w[:1].upper() + w[1:] for w in (x.strip() for x in _txt(r.get(c["who"])).split(","))
+                if w]  # "kaya" and "Kaya" are one student
+        if not whos:  # prefilled public data only, not an entry yet
             if _txt(r.get("status_u")) or _txt(r.get(c["addr"])):
                 unnamed += 1
             continue
+        who = ", ".join(whos)
         done = bool(_txt(r.get("status_u")))
-        b = by.setdefault(who, {"total": 0, "done": 0})
-        b["total"] += 1
-        b["done"] += int(done)
+        ntot += 1
+        ndone += int(done)
+        for w in whos:
+            b = by.setdefault(w, {"total": 0, "done": 0})
+            b["total"] += 1
+            b["done"] += int(done)
         la, lo = _num(r.get("latitude")), _num(r.get("longitude"))
         if la is None or lo is None or not (-90 < la < 90 and -180 < lo < 180):
             continue
@@ -762,8 +767,7 @@ def site_summary(ds, names=True):
              "st": _txt(r.get("number_stories")), "ct": _txt(r.get("construction_type_u")),
              "ds": _txt(r.get("status_u"))}
         pts.append({k: v for k, v in p.items() if v not in ("", None)})
-    out = {"total": sum(v["total"] for v in by.values()),
-           "done": sum(v["done"] for v in by.values()), "points": pts}
+    out = {"total": ntot, "done": ndone, "points": pts}
     if names:
         out["students"] = dict(sorted(by.items(), key=lambda kv: (-kv[1]["total"], kv[0])))
         out["unnamed"] = unnamed
