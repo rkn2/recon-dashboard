@@ -268,6 +268,9 @@ class Dataset:
             current = self.read_row(headers, rownum)
             if row_hash(current) != expected_hash:
                 self.invalidate()
+                # Record what the refused save carried, so a lost edit can be traced and re-entered.
+                audit({"dataset": self.key, "op": "conflict", "row": rownum, "who": who,
+                       "fields": fields, "pending_since": str(pending_since or "")[:40]})
                 return 409, {"error": "conflict", "message": "This building was changed by someone else since you opened it.",
                              "current": self.row_dict(headers, rownum, current)}
             new = self._apply(headers, list(current), fields)

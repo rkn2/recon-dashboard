@@ -1102,14 +1102,23 @@ function fetchFromOneDrive() {
   });
 }
 
+// Two cell values are the same if their text matches, or if both are numbers with the
+// same value. Excel stores a typed "0.20" as the number 0.2; comparing only the text made
+// the form think the cell was still unsaved and re-save it every second (2026-11-29).
+function sameVal(x, y) {
+  const a = x == null ? "" : String(x), b = y == null ? "" : String(y);
+  if (a === b) return true;
+  if (a.trim() === "" || b.trim() === "") return false;
+  const na = Number(a), nb = Number(b);
+  return !isNaN(na) && !isNaN(nb) && na === nb;
+}
+
 function diffFields(b) {
   const out = {}, saved = b._saved || {};
   for (const k in b) {
     if (k[0] === "_" || k === "sno" || k === "S.No." || k.startsWith("nws_")) continue;
     if (cols && !cols.has(k)) continue;
-    const a = saved[k] == null ? "" : String(saved[k]);
-    const v = b[k] == null ? "" : String(b[k]);
-    if (a !== v) out[k] = b[k];
+    if (!sameVal(saved[k], b[k])) out[k] = b[k];
   }
   return out;
 }
@@ -1138,7 +1147,7 @@ function saveOne(id) {
     // Take the workbook's value for any field the student didn't change since the last save.
     // Formula cells (Montpelier's damage_status) change on their own, and sending the stale
     // value back would overwrite the formula.
-    const same = (x, y) => String(x == null ? "" : x) === String(y == null ? "" : y);
+    const same = sameVal;
     for (const k in r) {
       if (k[0] === "_" || !same(b[k], before[k])) continue;
       b[k] = r[k];
@@ -1279,8 +1288,13 @@ function schedSave() {
   saveT = setTimeout(() => {
     const idx = blds.findIndex(b => b._id === curId);
     if (idx >= 0) {
-      const keep = { _row: blds[idx]._row, _hash: blds[idx]._hash, _saved: blds[idx]._saved, sno: blds[idx].sno };
-      blds[idx] = {...fd, ...keep, _dirty: true};
+      // Update the building in place. Replacing it with a new object meant a save already in
+      // flight stored the row's new fingerprint on the old object, the next save sent the old
+      // fingerprint, and the server refused it as "someone else changed this building" (2026-11-29).
+      const b = blds[idx];
+      for (const k in b) if (k[0] !== "_" && k !== "sno" && !(k in fd)) delete b[k];
+      for (const k in fd) if (k[0] !== "_" && k !== "sno") b[k] = fd[k];
+      b._dirty = true;
       cacheLocal();
       queueSave(curId);
     }
