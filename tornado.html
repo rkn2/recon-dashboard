@@ -69,6 +69,8 @@ button { cursor: pointer; }
 /* ── Sidebar ────────────────────────────── */
 /* Keep Leaflet's own z-indexes (400-1000) inside the map so the phone sidebar (z 100) draws on top */
 .leaflet-container { z-index: 0; }
+.dots-toggle { font: 600 12px var(--font-body); padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); color: var(--text); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.dots-toggle:hover { background: var(--surface-alt); }
 #sidebar {
   width: 240px; min-width: 240px;
   background: var(--surface);
@@ -2019,13 +2021,37 @@ function initLandingMap(){
   landingMap=L.map("landing-map",{zoomControl:true}).setView(STL_CENTER,15);
   L.tileLayer(TILES.satellite.url,{maxZoom:20,attribution:TILES.satellite.attr}).addTo(landingMap);
 
+  // The green (finished) and yellow (to do) dots sit in one layer so a button can hide them,
+  // which helps when looking at the aerial imagery under them. The choice is remembered in this browser.
+  var dots=L.layerGroup().addTo(landingMap);
+  var dotsHidden=false;
+  try { dotsHidden = localStorage.getItem("tornado_hide_dots")==="1"; } catch(e) {}
+  var DotsCtl=L.Control.extend({options:{position:"topright"},onAdd:function(){
+    var btn=L.DomUtil.create("button","dots-toggle");
+    btn.type="button";
+    function show(){
+      if(dotsHidden) landingMap.removeLayer(dots); else dots.addTo(landingMap);
+      btn.textContent = dotsHidden ? "Show dots" : "Hide dots";
+      btn.setAttribute("aria-pressed", dotsHidden ? "true" : "false");
+    }
+    L.DomEvent.disableClickPropagation(btn);
+    L.DomEvent.on(btn,"click",function(){
+      dotsHidden=!dotsHidden;
+      try { localStorage.setItem("tornado_hide_dots", dotsHidden?"1":"0"); } catch(e) {}
+      show();
+    });
+    show();
+    return btn;
+  }});
+  landingMap.addControl(new DotsCtl());
+
   blds.forEach(function(b){
     if(!b.latitude||!b.longitude) return;
     var st = isDone(b) ? "x" : "";
     var color = st ? "#3a7a4f" : "#d4a04a";
     var c=L.circleMarker([b.latitude,b.longitude],{
       radius:5, fillColor:color, color:"#fff", weight:1, fillOpacity:.85
-    }).addTo(landingMap);
+    }).addTo(dots);
     c.bindTooltip((b[ADDR]||'No address')+'\n'+(b[WHO]?'By: '+b[WHO]:''),{direction:'top',offset:[0,-8]});
     c.on("click",function(ev){
       L.DomEvent.stopPropagation(ev);
