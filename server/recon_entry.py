@@ -793,6 +793,23 @@ class BadRequest(Exception):
     pass
 
 
+def save_feedback(ds, b, who):
+    """A student's "Report a problem" note from the form, one JSON line in feedback.jsonl
+    next to the audit log (never in the repo, which is public)."""
+    text = str(b.get("text") or "").strip()
+    if not text:
+        raise BadRequest("empty note")
+    rec = {"at": datetime.now(timezone.utc).isoformat(), "dataset": ds.key, "who": str(who)[:60],
+           "row": b.get("row") if isinstance(b.get("row"), int) else None,
+           "address": str(b.get("address") or "")[:200], "tab": str(b.get("tab") or "")[:80],
+           "text": text[:4000], "page": str(b.get("page") or "")[:300]}
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(STATE_DIR / "feedback.jsonl", "a") as fh:
+        fh.write(json.dumps(rec) + "\n")
+    log.info("feedback from %s on %s row %s", rec["who"] or "?", ds.key, rec["row"])
+    return 201, {"ok": True}
+
+
 def audit(rec):
     rec["at"] = datetime.now(timezone.utc).isoformat()
     STATE_DIR.mkdir(parents=True, exist_ok=True)
@@ -912,6 +929,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(code, out)
             if ds is not None and rest == ["streetview-save"]:
                 code, out = save_streetview(ds, self.body(), self.headers.get("X-Entered-By", ""))
+                return self.send(code, out)
+            if ds is not None and rest == ["feedback"]:
+                code, out = save_feedback(ds, self.body(), self.headers.get("X-Entered-By", ""))
                 return self.send(code, out)
             if ds is None or rest != ["rows"]:
                 return self.send(404, {"error": "not_found"})

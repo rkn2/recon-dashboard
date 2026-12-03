@@ -28,6 +28,9 @@ form (GitHub Pages) ──HTTPS──> Tailscale funnel ──> recon_entry.py o
 - Every write is logged with old and new values in
   `~/.local/state/recon-entry/writes.jsonl` (to trace or undo a save).
   Server log: `~/.local/state/recon-entry/server.log`.
+- "Report a problem" notes from the form (`POST /api/<dataset>/feedback`, lab code
+  required) go to `~/.local/state/recon-entry/feedback.jsonl`, one JSON line each
+  with the dataset, row, address, tab, student name, time and note. Never in the repo.
 
 ## Endpoints
 
