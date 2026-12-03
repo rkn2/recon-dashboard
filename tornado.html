@@ -378,6 +378,8 @@ select {
 .yr { display: flex; gap: 6px; align-items: stretch; }
 .yr input { flex: 1 1 110px; min-width: 70px; }
 .yr .rg { flex: 1 1 auto; }
+.yr .rg:has(label:only-child) { flex: 0 0 auto; }
+.yr .rg label:only-child { padding: 5px 10px; }
 .ms { display: flex; flex-wrap: wrap; gap: 4px; }
 .ms label { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--input-border); border-radius: 12px; background: var(--input-bg); font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
 .ms label.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
@@ -1871,15 +1873,12 @@ function renderIn(f, val) {
   const v = val != null ? val : "", dk = `data-k="${e(f.k)}"`;
   switch(f.t) {
     case "text": return `<input type="text" ${dk} value="${e(v)}">`;
-    case "number": return `<input type="number" ${dk} value="${e(v)}" step="any">`;
-    case "pct": return `<input type="number" ${dk} value="${e(v)}" min="0" max="100" placeholder="0–100">`;
-    case "year": {
-      // A year, or one of the words in f.o (not_applicable, un). A text box so words
-      // already in the spreadsheet (not_applicable, no) show instead of looking blank.
-      const cur = String(v).trim();
-      return `<div class="yr"><input type="text" inputmode="numeric" ${dk} value="${e(cur)}" placeholder="year" oninput="yrIn(this)">`
-        + `<div class="rg">${(f.o||[]).map(c => `<label class="${cur===c?'on':''}" data-k="${e(f.k)}" data-v="${e(c)}" onclick="yc(this)">${e(c)}</label>`).join("")}</div></div>`;
-    }
+    // Number, percent and year boxes are text boxes with word buttons beside them, so words
+    // already in the spreadsheet (un, no, not_applicable) show instead of looking blank,
+    // and students can enter un (2026-12-03: 1,875 hidden cells in Montpelier alone).
+    case "number": return numWords(f, v, "number", "decimal", f.k === "latitude" || f.k === "longitude" ? [] : ["un"]);
+    case "pct": return numWords(f, v, "0–100", "decimal", ["un"]);
+    case "year": return numWords(f, v, "year", "numeric", f.o || []);
     case "ta": return `<textarea ${dk}>${e(v)}</textarea>`;
     case "select": {
       // A value already in the spreadsheet that isn't one of the options still shows (and stays) as is.
@@ -1905,6 +1904,12 @@ function renderIn(f, val) {
     case "cb": return `<input type="checkbox" ${dk} ${v==="yes"?"checked":""}>`;
     default: return `<input type="text" ${dk} value="${e(v)}">`;
   }
+}
+
+function numWords(f, v, ph, mode, words) {
+  const cur = String(v).trim(), dk = `data-k="${e(f.k)}"`;
+  return `<div class="yr"><input type="text" inputmode="${mode}" ${dk} value="${e(cur)}" placeholder="${ph}" oninput="yrIn(this)">`
+    + `<div class="rg">${words.map(c => `<label class="${cur===c?'on':''}" data-k="${e(f.k)}" data-v="${e(c)}" onclick="yc(this)">${e(c)}</label>`).join("")}</div></div>`;
 }
 
 function bindForm() {
