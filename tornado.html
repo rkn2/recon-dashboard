@@ -1094,6 +1094,62 @@ function applySchema(columns) {
   });
   S.sections = S.sections.filter(function(sec) { return sec.f.length; });
   for (const k of Object.keys(S.defaults)) if (!cols.has(k)) delete S.defaults[k];
+  buildCompass();
+}
+
+// ── North/south/east/west from front/back/left/right ────────────────
+// Becca, 2026-12-03: left and right are as you see them standing in front of the building,
+// facing it. With the Front Orientation set, the form fills the compass boxes from the side
+// boxes so students enter each wall once. Rows entered earlier with the building's own left
+// are left as they are until someone edits them.
+const OPP = { n: "s", s: "n", e: "w", w: "e" }, VLEFT = { n: "e", s: "w", e: "s", w: "n" };
+const LONGDIR = { n: "north", s: "south", e: "east", w: "west" };
+let COMPASS = [];
+function buildCompass() {
+  const defs = [
+    [["wall_fenesteration_per_{}", "wall_fenesteration_{}_per"], "wall_fenestration_per_{}"],
+    [["wall_structure_damage_per_{}"], "wall_structure_damage_{}"],
+    [["wall_substrate_damage_per_{}"], "wall_substrate_damage_{}"],
+    [["wall_cladding_damage_per_{}"], "wall_cladding_damage_{}"],
+    [["damaged_fenesteration_per_{}"], "wall_fenestration_damage_per_{}"],
+  ];
+  COMPASS = [];
+  for (const [sidePats, cardPat] of defs) {
+    let sides = null;
+    for (const pt of sidePats) {
+      const ks = {}; ["front", "back", "left", "right"].forEach(x => ks[x] = pt.replace("{}", x));
+      if (Object.values(ks).every(k => cols.has(k))) { sides = ks; break; }
+    }
+    if (!sides) continue;
+    const card = {};
+    for (const c of "nsew") for (const cand of [cardPat.replace("{}", LONGDIR[c]), cardPat.replace("{}", c)]) if (!card[c] && cols.has(cand)) card[c] = cand;
+    if (Object.keys(card).length === 4) COMPASS.push({ sides: sides, card: card });
+  }
+  const cardKeys = new Set(), sideKeys = new Set();
+  COMPASS.forEach(g => { Object.values(g.card).forEach(k => cardKeys.add(k)); Object.values(g.sides).forEach(k => sideKeys.add(k)); });
+  S.sections.forEach(sec => sec.f.forEach(f => {
+    if (cardKeys.has(f.k)) f.h = "Filled in for you from the front, back, left and right boxes and the Front Orientation. Only change it if that's wrong.";
+    if (sideKeys.has(f.k) && f.h && !/standing in front/.test(f.h)) f.h += " Left and right are as you see them standing in front of the building, facing it.";
+    if (f.k === "front_elevation_orientation" && COMPASS.length && f.h && !/standing in front/.test(f.h)) f.h += " Left and right are as you see them standing in front of the building, facing it.";
+  }));
+}
+function cardinalFor(side, o) {
+  return side === "front" ? o : side === "back" ? OPP[o] : side === "left" ? VLEFT[o] : OPP[VLEFT[o]];
+}
+function deriveCompass(k) {
+  if (!COMPASS.length) return;
+  const o = String(fd.front_elevation_orientation || "").trim().toLowerCase();
+  if (!OPP[o]) return;
+  for (const g of COMPASS) for (const side of ["front", "back", "left", "right"]) {
+    if (k !== "front_elevation_orientation" && g.sides[side] !== k) continue;
+    const v = fd[g.sides[side]];
+    if (v === undefined || v === null || String(v).trim() === "") continue;
+    const ck = g.card[cardinalFor(side, o)];
+    if (String(fd[ck] ?? "") === String(v)) continue;
+    fd[ck] = v;
+    const inp = document.querySelector(`#fscroll input[data-k="${ck}"]`);
+    if (inp) { inp.value = v; if (typeof yrIn === "function" && inp.closest(".yr")) yrIn(inp); }
+  }
 }
 
 function fetchFromOneDrive() {
@@ -1325,7 +1381,7 @@ function schedSave() {
 
 // damage_status (heritage timeline block) asked the same thing as Overall Status, so the form
 // no longer shows it and keeps the workbook column as a copy of status_u.
-function setF(k, v) { fd[k] = v; if (k==="status_u" && EV.mirrorStatus !== false) fd.damage_status = v; schedSave(); if (k==="latitude"||k==="longitude") renderMap(); }
+function setF(k, v) { fd[k] = v; deriveCompass(k); if (k==="status_u" && EV.mirrorStatus !== false) fd.damage_status = v; schedSave(); if (k==="latitude"||k==="longitude") renderMap(); }
 
 // ── Core fields view ────────────────────────────────────────────────
 // The short view hides fields the fall 2026 crew rarely fills (checked against
