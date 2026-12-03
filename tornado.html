@@ -376,6 +376,8 @@ select {
 .rg label:last-child,.rtg button:last-child,.ug button:last-child { border-right: none; }
 .rg label.on { background: var(--accent-soft); color: var(--accent); }
 .yr { display: flex; gap: 6px; align-items: stretch; }
+.fwarn { margin-top: 4px; font-size: 12px; color: var(--warning); }
+.yr input.warn { border-color: var(--warning); }
 .yr input { flex: 1 1 110px; min-width: 70px; }
 .yr .rg { flex: 1 1 auto; }
 .yr .rg:has(label:only-child) { flex: 0 0 auto; }
@@ -740,7 +742,7 @@ const S = {
     ]},
     {id:"retro",t:"Retrofit & Status",d:"Retrofits, hazards, overall status.",f:[
       {k:"retrofit_present_u",l:"Retrofit Present",t:"ynu",o:["yes","no","un"],h:"Yes or no. Scroll through Google Earth Pro's historical imagery to spot additions."},
-      {k:"retrofit_year_u",l:"Year",t:"number",h:"Year of any major renovation, addition or structural retrofit. Separate several years with commas."},{k:"retrofit_type_u",l:"Type",t:"select",o:["not_applicable","building_addition","structural_restoration","reinforced_masonry","steel_bracing","un","ot"],h:"Kind of retrofit, like a building addition or structural restoration."},
+      {k:"retrofit_year_u",l:"Year",t:"year",o:["no","un"],h:"Year of any major renovation, addition or structural retrofit. Separate several years with commas. Pick no if there's been none."},{k:"retrofit_type_u",l:"Type",t:"select",o:["not_applicable","building_addition","structural_restoration","reinforced_masonry","steel_bracing","un","ot"],h:"Kind of retrofit, like a building addition or structural restoration."},
       {k:"retrofit_type_unc_u",l:"Certainty",t:"unc"},
       {k:"retrofit_year",l:"Retrofit Year",t:"text",h:"Year of any major renovation, addition or structural retrofit."},
       {k:"retrofit_type_1_u",l:"Retrofit 1",t:"text"},{k:"reotrofit_2_u",l:"Retrofit 2",t:"text"},
@@ -1936,8 +1938,35 @@ function renderFG(f) {
   let tip = f.h || (f.t === "unc" ? "How sure you are of the field before this one. 1 is certain, 2 probable, 3 a guess." : "");
   if (EV.hazard !== "tornado") tip = tip.replace(/\btornado\b/g, EV.hazard).replace(/\bTornado\b/g, EV.hazard[0].toUpperCase() + EV.hazard.slice(1));
   if (tip) h += ` <span class="hi">?<span class="tt">${e(tip)}</span></span>`;
-  h += '</div>' + renderIn(f, v) + '</div>';
+  const w = numWarn(f, v);
+  h += '</div>' + renderIn(f, v) + `<div class="fwarn"${w ? "" : " hidden"}>${e(w)}</div></div>`;
   return h;
+}
+
+// A gentle check on number, percent and year boxes. It only shows a note under the box;
+// the value still saves, and the tab dots don't look at it.
+const FIELD_BY_K = {};
+S.sections.forEach(sec => sec.f.forEach(f => { FIELD_BY_K[f.k] = f; }));
+function numWarn(f, val) {
+  if (!f || !["number", "pct", "year"].includes(f.t)) return "";
+  const v = String(val == null ? "" : val).trim();
+  if (!v) return "";
+  const words = f.t === "year" ? (f.o || []) : (f.k === "latitude" || f.k === "longitude" ? [] : ["un"]);
+  if (words.includes(v)) return "";
+  // "10(un)" is how the St. Louis crew wrote an estimate they weren't sure of, so it counts as a number.
+  const isNum = x => /^-?\d+(\.\d+)?(\s*\(un\))?$/.test(x);
+  if (f.t === "year") {
+    const yrs = v.split(/\s*(?:,|-|–|and)\s*/).filter(Boolean);
+    const thisYear = new Date().getFullYear();
+    if (yrs.every(y => /^\d{4}$/.test(y) && +y >= 1600 && +y <= thisYear)) return "";
+    return "Check this. Expected a year (like 1987), several years separated by commas" + (words.length ? ", or pick " + words.join(" or ") : "") + ".";
+  }
+  if (!isNum(v)) return "Check this. Expected a number" + (words.length ? " or un" : "") + ".";
+  const n = parseFloat(v);
+  if (f.t === "pct" && (n < 0 || n > 100)) return "Check this. Percents go from 0 to 100.";
+  if (f.k === "latitude" || f.k === "longitude") return "";
+  if (n < 0) return "Check this. It shouldn't be negative.";
+  return "";
 }
 
 function renderIn(f, val) {
@@ -1979,7 +2008,7 @@ function renderIn(f, val) {
 
 function numWords(f, v, ph, mode, words) {
   const cur = String(v).trim(), dk = `data-k="${e(f.k)}"`;
-  return `<div class="yr"><input type="text" inputmode="${mode}" ${dk} value="${e(cur)}" placeholder="${ph}" oninput="yrIn(this)">`
+  return `<div class="yr"><input type="text" inputmode="${mode}" ${dk} value="${e(cur)}"${numWarn(f, cur) ? ' class="warn"' : ""} placeholder="${ph}" oninput="yrIn(this)">`
     + `<div class="rg">${words.map(c => `<label class="${cur===c?'on':''}" data-k="${e(f.k)}" data-v="${e(c)}" onclick="yc(this)">${e(c)}</label>`).join("")}</div></div>`;
 }
 
@@ -2009,11 +2038,20 @@ window.yc = function(el) {
   inp.value = el.dataset.v;
   setF(el.dataset.k, el.dataset.v);
   box.querySelectorAll("label").forEach(l => l.classList.toggle("on", l === el));
+  showWarn(inp, inp.value);
   renderTabs();
 };
 window.yrIn = function(inp) {
   inp.closest(".yr").querySelectorAll("label").forEach(l => l.classList.toggle("on", l.dataset.v === inp.value.trim()));
+  showWarn(inp, inp.value);
 };
+function showWarn(inp, v) {
+  const box = inp.closest(".fg"), wd = box && box.querySelector(".fwarn");
+  if (!wd) return;
+  const w = numWarn(FIELD_BY_K[inp.dataset.k], v);
+  wd.textContent = w; wd.hidden = !w;
+  inp.classList.toggle("warn", !!w);
+}
 window.bc = function(el) {
   setF(el.dataset.k, el.dataset.v);
   el.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("on"));
