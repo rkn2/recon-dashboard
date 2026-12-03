@@ -401,6 +401,7 @@ select {
 
 .nws { border: 1px solid var(--border); border-left: 4px solid #6b7c93; border-radius: 6px; padding: 10px 12px; margin: 0 0 14px; background: var(--accent-soft); font-size: 13px; }
 .nws-h { font-weight: 600; margin-bottom: 6px; }
+.btn-measure { margin-top: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); background: var(--input-bg); border-radius: var(--radius); cursor: pointer; }
 .nws-g { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
 .nws-g span { color: var(--text-muted, var(--text)); }
 .nws-g b { font-weight: 500; }
@@ -634,8 +635,8 @@ const S = {
     ]},
     {id:"flood",t:"Flood Exposure",d:"Water height, river distances and the FEMA flood zone.",f:[
       {k:"flood_height_building",l:"Flood Height (m)",t:"number",h:"Height of the flood water on the building, in m, measured in the 3D point cloud (Links / Files)."},
-      {k:"distance_from_river_edge",l:"Dist. to River Edge",t:"text",h:"Distance to the closest river edge, from the study zone map in Links / Files."},
-      {k:"distance_from_river_centerline",l:"Dist. to River Centerline",t:"text",h:"Distance to the closest point on the river centerline, from the study zone map."},
+      {k:"distance_from_river_edge",l:"Dist. to River Edge",t:"number",h:"Distance in m from the pin to the closest river edge. Check the pin, then use Measure from pin above."},
+      {k:"distance_from_river_centerline",l:"Dist. to River Centerline",t:"number",h:"Distance in m from the pin to the closest point on the river centerline. Check the pin, then use Measure from pin above."},
       {k:"FEMA_floodzone",l:"FEMA Flood Zone",t:"select",o:["1% annual chance","regulatory","0.2% annual chance","minimal (zone X)"],h:"From FEMA's National Flood Hazard Layer viewer (Links / Files). Regulatory is the floodway. Minimal (zone X) is outside the mapped flood zones."},
       {k:"dist_to_culvert",l:"Dist. to Culvert",t:"text"},{k:"dist_to_stormsewer",l:"Dist. to Storm Sewer",t:"text"},
       {k:"raised_above_road_level",l:"Raised Above Road",t:"ynu",o:["yes","no","un"],h:"Whether the first floor sits above the level of the road."},
@@ -895,14 +896,14 @@ const EVENTS = {
     dt360: true, guide: null, links: null, exportName: "StLouis_Tornado_DataInput_export.csv" },
   marshall: { dataset: "marshall", name: "Marshall, NC 2024 flood (Helene)", title: "Flood Damage DB", sub: "Marshall, NC 2024 (Helene)",
     hazard: "flood", store: "recon_marshall_buildings", addr: "complete address", center: [35.7965, -82.6845],
-    dt360: false, exportName: "Marshall_Flood_DataInput_export.csv",
+    dt360: false, exportName: "Marshall_Flood_DataInput_export.csv", geo: "geo/marshall.geojson",
     defaults: { town: "Marshall, NC", hazards_present_u: "flood" },
     archetypes: ["F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","F13","F14","F15"],
     statusTip: "Flood damage state from the guide's table (hover each choice). The Marshall survey was two months after the water went down and many buildings were boarded up, so from the maximum flood depth we assume every house reached at least moderate (DS2).",
     guide: "https://pennstateoffice365.sharepoint.com/sites/FloodREU/_layouts/15/Doc.aspx?sourcedoc=%7B9772D929-1D81-4DE6-BFA7-C35ED973DCE5%7D&file=flood_data_input_guide_Carol.docx&action=default&mobileredirect=true",
     links: [
       ["Data Entry Guide (Flood REU Team)", "How to fill in each column, with the flood damage state table", "guide"],
-      ["Study Zone Map", "The Marshall study area and river, for the river distances", "https://www.google.com/maps/d/viewer?mid=1uVtbNWDZn2-hwoZvSlFk9tOSy9jiap4&ll=35.79647127306477%2C-82.68450785&z=17"],
+      ["Study Zone Map (Google)", "The study zone and river are now drawn on the form's Satellite Map, and Measure from pin on the Flood Exposure tab fills the river distances. This Google link won't open with a Penn State Google account.", "https://www.google.com/maps/d/viewer?mid=1uVtbNWDZn2-hwoZvSlFk9tOSy9jiap4&ll=35.79647127306477%2C-82.68450785&z=17"],
       ["FEMA Flood Map (NFHL viewer)", "Flood zone for the FEMA_floodzone column", "https://hazards-fema.maps.arcgis.com/apps/webappviewer/index.html?id=8b0adb51996444d4879338b5529aa9cd"],
       ["Marshall Folder (Flood REU Team)", "Workbook, data sources and reference photo links", "https://pennstateoffice365.sharepoint.com/sites/FloodREU/Shared%20Documents/floodREU/2024_marshall_helene"],
       ["Social Media Videos & Photos (dataSourcesNC.xlsx)", "Drone footage and photos from during and after the flood, with links, for Overall Status", "https://pennstateoffice365.sharepoint.com/sites/FloodREU/_layouts/15/Doc.aspx?sourcedoc=%7B769A96B2-9B84-46B9-8E61-3683028698CE%7D&file=dataSourcesNC.xlsx&action=default&mobileredirect=true"],
@@ -912,7 +913,7 @@ const EVENTS = {
     ] },
   montpelier: { dataset: "montpelier", name: "Montpelier, VT 2023 flood", title: "Flood Damage DB", sub: "Montpelier, VT 2023 (July flood)",
     hazard: "flood", store: "recon_montpelier_buildings", addr: "complete address", who: "Name", center: [44.2600, -72.5760],
-    dt360: false, exportName: "Montpelier_Flood_DataInput_export.csv",
+    dt360: false, exportName: "Montpelier_Flood_DataInput_export.csv", geo: "geo/montpelier.geojson",
     mirrorStatus: false,   // damage_status is a formula (=CX row) in this workbook; don't overwrite it
     defaults: { town: "Montpelier, VT", hazards_present_u: "flood" },
     archetypes: ["F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12","F13","F14","F15"],
@@ -924,7 +925,7 @@ const EVENTS = {
       ["Image Gallery (Flood REU Team)", "Photos of downtown during and after the flood", "https://pennstateoffice365.sharepoint.com/sites/FloodREU/Shared%20Documents/floodREU/2023_montpelier_noName/Image%20gallery"],
       ["3D Point Cloud (Hazmapper)", "Lidar point cloud of downtown Montpelier", "https://hazmapper.tacc.utexas.edu/hazmapper/project-public/a0d3b385-74bc-4d1f-9e55-ec385fc1900e/"],
       ["Street-Level Damage (Mapillary)", "Street-level photos after the flood", "https://www.mapillary.com/app/?lat=44.23008410142927&lng=-72.5319675762509&z=12.660297790211569"],
-      ["Study Zone Map", "The Montpelier study area", "https://www.google.com/maps/d/viewer?mid=1wTG_xRYHYRtS3wgUw0-jmxyHfpOvLgg&ll=44.26134341627735%2C-72.58003300042787&z=16"],
+      ["Study Zone Map (Google)", "The study zone and river are now drawn on the form's Satellite Map, and Measure from pin on the Flood Exposure tab fills the river distances. This Google link won't open with a Penn State Google account.", "https://www.google.com/maps/d/viewer?mid=1wTG_xRYHYRtS3wgUw0-jmxyHfpOvLgg&ll=44.26134341627735%2C-72.58003300042787&z=16"],
       ["FEMA Flood Map (NFHL viewer)", "Flood zone for the FEMA_floodzone column", "https://hazards-fema.maps.arcgis.com/apps/webappviewer/index.html?id=8b0adb51996444d4879338b5529aa9cd"],
       ["After Photos (Flood REU Team)", "After-flood photos, one folder per address", "https://pennstateoffice365.sharepoint.com/sites/FloodREU/Shared%20Documents/floodREU/2023_montpelier_noName/ref_photo_links/address/after"],
       ["Before Photos (Flood REU Team)", "Before photos, one folder per address", "https://pennstateoffice365.sharepoint.com/sites/FloodREU/Shared%20Documents/floodREU/2023_montpelier_noName/ref_photo_links/address/before"],
@@ -1377,6 +1378,7 @@ function initMap() {
   currentTileLayer = L.tileLayer(TILES[tileMode].url, {
     maxZoom: 20, attribution: TILES[tileMode].attr
   }).addTo(leafMap);
+  addGeoLayer(leafMap);
   leafMap.on("click", function(ev) {
     const lat = Math.round(ev.latlng.lat * 1e6) / 1e6;
     const lon = Math.round(ev.latlng.lng * 1e6) / 1e6;
@@ -1784,6 +1786,74 @@ function renderMap() {
   }, 50);
 }
 
+// ── Study zone and river (flood events) ─────────────────────────────
+// geo/<event>.geojson is built by tools/build_geo.py: the study zone outline from the event's
+// Google My Maps (which students can't open with Penn State accounts) and the NHD river used for
+// the workbook's river distances. riverDist reproduces those distances to within 1 m (2026-12-03).
+let GEO = null, geoErr = "";
+const geoReady = !EV.geo ? Promise.resolve(null) : fetch(EV.geo).then(function(r) {
+  if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+}).then(function(g) { GEO = g; return g; }).catch(function(err) {
+  geoErr = "Couldn't load the study zone and river: " + err.message;
+  setStatus(geoErr, "err");
+  return null;
+});
+function addGeoLayer(map) {
+  geoReady.then(function(g) {
+    if (!g || !map) return;
+    L.geoJSON(g, { interactive: false, filter: f => f.properties.kind !== "river_area",
+      style: f => f.properties.kind === "study_zone"
+        ? { color: "#F57C00", weight: 3, fill: false, dashArray: "6 4" }
+        : { color: "#4aa3ff", weight: 2, opacity: 0.9 } }).addTo(map);
+  });
+}
+// Distance in meters from a pin to the river centerline and to the river edge (NHD), as in river2.py.
+// Equirectangular projection around the pin, which is within a few cm of UTM at these distances.
+function riverDist(geo, lat, lon) {
+  const R = 6371008.8, k = Math.PI / 180, cx = Math.cos(lat * k);
+  const P = c => [(c[0] - lon) * k * R * cx, (c[1] - lat) * k * R];
+  const segD = (a, b) => { // distance from origin to segment ab
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    let t = L ? -(a[0] * dx + a[1] * dy) / L : 0; t = Math.max(0, Math.min(1, t));
+    const x = a[0] + t * dx, y = a[1] + t * dy; return Math.hypot(x, y);
+  };
+  const lineMin = pts => { let m = Infinity; for (let i = 1; i < pts.length; i++) m = Math.min(m, segD(P(pts[i - 1]), P(pts[i]))); return m; };
+  const inRing = r => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const a = r[i], b = r[j]; if ((a[1] > lat) !== (b[1] > lat) && lon < (b[0] - a[0]) * (lat - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  let cl = Infinity, edge = Infinity, inside = false;
+  for (const f of geo.features) {
+    const g = f.geometry, kind = f.properties.kind;
+    if (kind === "river_centerline") {
+      const lines = g.type === "LineString" ? [g.coordinates] : g.coordinates;
+      for (const l of lines) cl = Math.min(cl, lineMin(l));
+    } else if (kind === "river_area") {
+      const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+      for (const p of polys) { if (inRing(p[0]) && !p.slice(1).some(inRing)) inside = true; for (const r of p) edge = Math.min(edge, lineMin(r)); }
+    }
+  }
+  return { centerline: isFinite(cl) ? Math.round(cl) : null, edge: isFinite(edge) ? Math.round(edge) : null, inRiver: inside };
+}
+
+function renderRiverBox() {
+  const has = fd.latitude && fd.longitude;
+  let msg = !GEO ? (geoErr || "Loading the river…")
+    : !has ? "Place the pin on the building first (click the Satellite Map)."
+    : "Check that the pin is on the building, then measure. The orange dashed line on the map is the study zone and the blue line is the river centerline.";
+  return `<div class="nws"><div class="nws-h">River distances</div><div>${e(msg)}</div>`
+    + (GEO && has ? `<button type="button" class="btn-measure" onclick="measureRiver()">Measure from pin</button> <span id="river-out"></span>` : "")
+    + `</div>`;
+}
+window.measureRiver = function() {
+  const d = riverDist(GEO, +fd.latitude, +fd.longitude);
+  if (d.centerline == null) { setStatus("No river found near this pin.", "err"); return; }
+  if (cols.has("distance_from_river_centerline")) setF("distance_from_river_centerline", d.centerline);
+  if (cols.has("distance_from_river_edge")) setF("distance_from_river_edge", d.edge);
+  renderForm();
+  const o = document.getElementById("river-out");
+  if (o) o.textContent = d.inRiver ? `The pin is inside the river outline, so check it. Centerline ${d.centerline} m, edge ${d.edge} m.`
+    : `Filled in. Centerline ${d.centerline} m, edge ${d.edge} m.`;
+};
+
 // ── Form Rendering ──────────────────────────────────────────────────
 function renderForm() {
   const list = secs();
@@ -1792,6 +1862,7 @@ function renderForm() {
   let h = `<h2 class="sec-title">${e(sec.t)}</h2>`;
   if (sec.d) h += `<p class="sec-desc">${e(sec.d)}</p>`;
   if (sec.id === "dmg" && fd.nws_match) h += renderNWS();
+  if (sec.id === "flood" && EV.geo) h += renderRiverBox();
 
   if (sec.layout === "cb") { h += renderCbSec(sec); }
   else {
@@ -2073,6 +2144,7 @@ function initLandingMap(){
     return btn;
   }});
   landingMap.addControl(new DotsCtl());
+  addGeoLayer(landingMap);
 
   blds.forEach(function(b){
     if(!b.latitude||!b.longitude) return;
