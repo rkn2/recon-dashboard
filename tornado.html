@@ -403,6 +403,13 @@ select {
 
 .nws { border: 1px solid var(--border); border-left: 4px solid #6b7c93; border-radius: 6px; padding: 10px 12px; margin: 0 0 14px; background: var(--accent-soft); font-size: 13px; }
 .nws-h { font-weight: 600; margin-bottom: 6px; }
+.nav-mid { display: inline-flex; gap: 8px; }
+.rp-dlg { border: 1px solid var(--border); border-radius: 8px; padding: 18px; width: min(480px, 92vw); background: var(--surface); color: inherit; }
+.rp-dlg::backdrop { background: rgba(0,0,0,.35); }
+.rp-h { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+.rp-sub { font-size: 12.5px; color: var(--text-muted); margin: 0 0 10px; }
+.rp-dlg textarea { width: 100%; box-sizing: border-box; }
+.rp-act { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .btn-measure { margin-top: 8px; padding: 5px 12px; font: inherit; font-size: 12.5px; font-weight: 600; border: 1px solid var(--accent); color: var(--accent); background: var(--input-bg); border-radius: var(--radius); cursor: pointer; }
 .nws-g { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
 .nws-g span { color: var(--text-muted, var(--text)); }
@@ -546,6 +553,7 @@ select {
     <div class="side-act">
       <button class="btn btn-p" onclick="addBuilding()">+ New Building</button>
       <button class="btn btn-s" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-s" type="button" onclick="openReport()">Report a problem</button>
     </div>
   </aside>
   <main id="main">
@@ -1856,6 +1864,35 @@ window.measureRiver = function() {
     : `Filled in. Centerline ${d.centerline} m, edge ${d.edge} m.`;
 };
 
+// ── Report a problem ────────────────────────────────────────────────
+// Saved by the server to feedback.jsonl next to its audit log, with the building and tab.
+function reportCtx() {
+  const b = blds.find(x => x._id === curId) || null;
+  const sec = b ? (secs()[curSec] || {}).t || "" : "";
+  return { b: b, row: b && b._row ? b._row : null, address: b ? String(b[ADDR] || "") : "", tab: sec };
+}
+window.openReport = function() {
+  const c = reportCtx();
+  document.getElementById("rp-ctx").textContent = c.b
+    ? `About ${c.address || "this building"}${c.row ? " (row " + c.row + ")" : ""}${c.tab ? ", " + c.tab + " tab" : ""}. It goes to Doc Nap with your name.`
+    : "It goes to Doc Nap with your name.";
+  if (!document.getElementById("uname").value.trim())
+    document.getElementById("rp-ctx").textContent += " Type your first name in the Name box first so she knows who it's from.";
+  document.getElementById("rp-text").value = "";
+  document.getElementById("rp-dlg").showModal();
+  document.getElementById("rp-text").focus();
+};
+window.sendReport = function() {
+  const text = document.getElementById("rp-text").value.trim();
+  if (!text) { document.getElementById("rp-text").focus(); return; }
+  const c = reportCtx(), btn = document.getElementById("rp-send");
+  btn.disabled = true;
+  api("POST", "/feedback", { text: text, row: c.row, address: c.address, tab: c.tab, page: location.search })
+    .then(function() { document.getElementById("rp-dlg").close(); setStatus("Thanks! Your note went to Doc Nap.", ""); })
+    .catch(function(err) { alert("Couldn't send your note: " + err.message + "\nPlease copy it and email Doc Nap instead."); })
+    .finally(function() { btn.disabled = false; });
+};
+
 // ── Form Rendering ──────────────────────────────────────────────────
 function renderForm() {
   const list = secs();
@@ -1875,7 +1912,7 @@ function renderForm() {
 
   h += '<div class="nav">';
   h += curSec > 0 ? `<button class="btn btn-s" id="pbtn">&larr; ${e(list[curSec-1].t)}</button>` : '<span></span>';
-  h += '<button class="btn btn-d" id="dbtn">Delete</button>';
+  h += '<span class="nav-mid"><button class="btn btn-s" type="button" onclick="openReport()">Report a problem</button> <button class="btn btn-d" id="dbtn">Delete</button></span>';
   h += curSec < list.length-1 ? `<button class="btn btn-p" id="nbtn">${e(list[curSec+1].t)} &rarr;</button>` : '<span></span>';
   h += '</div>';
 
@@ -2271,5 +2308,14 @@ fetchFromOneDrive().then(function(ok) {
   }
 });
 </script>
+<dialog id="rp-dlg" class="rp-dlg">
+  <form method="dialog" onsubmit="return false">
+    <div class="rp-h">Report a problem</div>
+    <p class="rp-sub" id="rp-ctx"></p>
+    <textarea id="rp-text" rows="5" placeholder="What's wrong or confusing? A field, a link, a building, anything."></textarea>
+    <div class="rp-act"><button type="button" class="btn btn-s" onclick="document.getElementById('rp-dlg').close()">Cancel</button>
+      <button type="button" class="btn btn-p" id="rp-send" onclick="sendReport()">Send to Doc Nap</button></div>
+  </form>
+</dialog>
 </body>
 </html>
