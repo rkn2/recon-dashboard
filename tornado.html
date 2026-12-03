@@ -375,6 +375,9 @@ select {
 }
 .rg label:last-child,.rtg button:last-child,.ug button:last-child { border-right: none; }
 .rg label.on { background: var(--accent-soft); color: var(--accent); }
+.yr { display: flex; gap: 6px; align-items: stretch; }
+.yr input { flex: 1 1 110px; min-width: 70px; }
+.yr .rg { flex: 1 1 auto; }
 .ms { display: flex; flex-wrap: wrap; gap: 4px; }
 .ms label { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--input-border); border-radius: 12px; background: var(--input-bg); font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
 .ms label.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
@@ -683,7 +686,7 @@ const S = {
       {k:"wall_fenesteration_per_front",l:"% Front",t:"pct",h:"Percent of the front wall that's windows and doors, 0 to 100. Sides follow the front orientation you chose."},{k:"wall_fenesteration_per_back",l:"% Back",t:"pct",h:"Percent of the back wall that's windows and doors, 0 to 100. Sides follow the front orientation you chose."},
       {k:"wall_fenesteration_per_right",l:"% Right",t:"pct",h:"Percent of the right wall that's windows and doors, 0 to 100. Sides follow the front orientation you chose."},{k:"wall_fenesteration_per_left",l:"% Left",t:"pct",h:"Percent of the left wall that's windows and doors, 0 to 100. Sides follow the front orientation you chose."},
       {k:"wall_fenestration_per_n",l:"% N",t:"pct",h:"Percent of the north facing wall that's windows and doors, 0 to 100."},{k:"wall_fenestration_per_s",l:"% S",t:"pct",h:"Percent of the south facing wall that's windows and doors, 0 to 100."},
-      {k:"wall_fenestration_per_e",l:"% E",t:"pct",h:"Percent of the east facing wall that's windows and doors, 0 to 100."},{k:"wall_fenestration_per_w",l:"% W",t:"pct",h:"Percent of the west facing wall that's windows and doors, 0 to 100."},
+      {k:"wall_fenestration_per_e",l:"% E",t:"pct",dupOf:"wall_fenestration_per_east",h:"Percent of the east facing wall that's windows and doors, 0 to 100."},{k:"wall_fenestration_per_w",l:"% W",t:"pct",h:"Percent of the west facing wall that's windows and doors, 0 to 100."},
       {k:"wall_fenesteration_front_per",l:"% Front",t:"pct",h:"Percent of the front wall that's windows and doors, 0 to 100."},{k:"wall_fenesteration_front_lowerlevel_per",l:"% Front Lower Level",t:"pct",h:"Same, for the lowest floor only, where flood water reaches first."},
       {k:"wall_fenesteration_back_per",l:"% Back",t:"pct",h:"Percent of the back wall that's windows and doors, 0 to 100."},{k:"wall_fenesteration_back_lowerlevel_per",l:"% Back Lower Level",t:"pct",h:"Same, for the lowest floor only, where flood water reaches first."},
       {k:"wall_fenesteration_right_per",l:"% Right",t:"pct",h:"Percent of the right wall that's windows and doors, 0 to 100."},{k:"wall_fenesteration_right_lowerlevel_per",l:"% Right Lower Level",t:"pct",h:"Same, for the lowest floor only, where flood water reaches first."},
@@ -786,12 +789,12 @@ const S = {
       {k:"detailed_photos_left",l:"Detail Left",t:"text"},{k:"detailed_photos_right",l:"Detail Right",t:"text"},
     ]},
     {id:"heritage",t:"Heritage & Timeline",d:"Historic designations and pre/post-event status.",f:[
-      {k:"national_register_listing_year",l:"NRHP Year",t:"number",h:"Year it was listed on the National Register, if it is."},
+      {k:"national_register_listing_year",l:"NRHP Year",t:"year",o:["not_applicable","un"],h:"Year it was listed on the National Register. Pick not_applicable if it isn't listed."},
       {k:"existed_during_tornado",l:"Existed During",t:"ynu",o:["yes","no","un"],h:"Yes or no."},
       {k:"buidling_use_before_tornado",l:"Use Before",t:"select",o:["assembly","business","educational","factory","high-hazard","institutional","mercantile","residential","storage","utilities","religious","military","museum","not in use","unknown","demolished"],h:"Use before the tornado, with the same options as Occupancy (its current use, not the original historic one)."},
       {k:"buidling_use_after_tornado",l:"Use After",t:"select",o:["assembly","business","educational","factory","high-hazard","institutional","mercantile","residential","storage","utilities","religious","military","museum","not in use","unknown","demolished"],h:"Use after the tornado, with the same options as Occupancy."},
       {k:"buidling_use_plan_after_tornado",l:"Planned Use",t:"select",o:["assembly","business","educational","factory","high-hazard","institutional","mercantile","residential","storage","utilities","religious","military","museum","not in use","unknown","demolished"],h:"Planned use after the tornado. Usually the same as the use after."},
-      {k:"demolishing_year",l:"Demolition Year",t:"number",h:"Year it was demolished, or not_applicable."},
+      {k:"demolishing_year",l:"Demolition Year",t:"year",o:["not_applicable","un"],h:"Year it was demolished. Pick not_applicable if it's still standing."},
       {k:"single_unit",l:"Single Unit",t:"yn",o:["yes","no"],h:"One use only, like a house or an office building. Pick single or multiple, not both."},{k:"multiple_unit",l:"Multiple Unit",t:"yn",o:["yes","no"],h:"Several uses or units in one building, like apartments, condos or offices with apartments upstairs. Pick single or multiple, not both."},
       {k:"world_heritage_property",l:"World Heritage",t:"yn",o:["yes","no"],h:"From the listing (true or false) if it's on the National Register."},{k:"hague_convention",l:"Hague Conv.",t:"yn",o:["yes","no"],h:"From the listing (true or false) if it's on the National Register."},
       {k:"sub_national_heritage _list",l:"Sub-National",t:"yn",o:["yes","no"],h:"From the listing (true or false) if it's on the National Register."},{k:"iucn_protected_area",l:"IUCN Protected",t:"yn",o:["yes","no"],h:"From the listing (true or false) if it's on the National Register."},
@@ -1068,6 +1071,9 @@ function applySchema(columns) {
   cols = new Set(columns);
   S.sections.forEach(function(sec) {
     sec.f = sec.f.filter(function(f) {
+      // Some workbooks have two columns for one thing (Montpelier has both
+      // wall_fenestration_per_e and wall_fenestration_per_east). Show only the main one.
+      if (f.dupOf && cols.has(f.dupOf)) return false;
       if (cols.has(f.k)) return true;
       if (cols.has(f.k.trim())) { f.k = f.k.trim(); return true; }
       return false;
@@ -1867,6 +1873,13 @@ function renderIn(f, val) {
     case "text": return `<input type="text" ${dk} value="${e(v)}">`;
     case "number": return `<input type="number" ${dk} value="${e(v)}" step="any">`;
     case "pct": return `<input type="number" ${dk} value="${e(v)}" min="0" max="100" placeholder="0–100">`;
+    case "year": {
+      // A year, or one of the words in f.o (not_applicable, un). A text box so words
+      // already in the spreadsheet (not_applicable, no) show instead of looking blank.
+      const cur = String(v).trim();
+      return `<div class="yr"><input type="text" inputmode="numeric" ${dk} value="${e(cur)}" placeholder="year" oninput="yrIn(this)">`
+        + `<div class="rg">${(f.o||[]).map(c => `<label class="${cur===c?'on':''}" data-k="${e(f.k)}" data-v="${e(c)}" onclick="yc(this)">${e(c)}</label>`).join("")}</div></div>`;
+    }
     case "ta": return `<textarea ${dk}>${e(v)}</textarea>`;
     case "select": {
       // A value already in the spreadsheet that isn't one of the options still shows (and stays) as is.
@@ -1913,6 +1926,17 @@ window.rc = function(el) {
   setF(el.dataset.k, el.dataset.v);
   el.parentElement.querySelectorAll("label").forEach(l => l.classList.remove("on"));
   el.classList.add("on");
+};
+// Year fields: a word button fills the box; typing a year clears the buttons.
+window.yc = function(el) {
+  const box = el.closest(".yr"), inp = box.querySelector("input");
+  inp.value = el.dataset.v;
+  setF(el.dataset.k, el.dataset.v);
+  box.querySelectorAll("label").forEach(l => l.classList.toggle("on", l === el));
+  renderTabs();
+};
+window.yrIn = function(inp) {
+  inp.closest(".yr").querySelectorAll("label").forEach(l => l.classList.toggle("on", l.dataset.v === inp.value.trim()));
 };
 window.bc = function(el) {
   setF(el.dataset.k, el.dataset.v);
