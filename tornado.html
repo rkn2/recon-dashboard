@@ -218,6 +218,10 @@ button { cursor: pointer; }
 .ref-pane.on { display: flex; flex-direction: column; }
 #ref-map { display: none; width: 100%; height: 100%; }
 #ref-map.on { display: block; }
+.ef-legend { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 9px; font-size: 12px; line-height: 1.6; }
+.ef-legend label { font-weight: 600; cursor: pointer; display: flex; gap: 5px; align-items: center; }
+.ef-legend i { display: inline-block; width: 14px; height: 10px; border: 2px solid; margin-right: 6px; vertical-align: -1px; }
 #ref-sv { align-items: center; justify-content: center; }
 #ref-dt360 .dt-frame { position: relative; width: 100%; flex: 1; min-height: 0; }
 #ref-dt360 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -903,7 +907,7 @@ const FLOOD_DS = [
 const EVENTS = {
   stlouis: { dataset: "stlouis", name: "St. Louis 2025 tornado", title: "Tornado Damage DB", sub: "St. Louis 2025",
     hazard: "tornado", store: "tornado_db_buildings_od", addr: "complete_address", center: [38.643, -90.325],
-    dt360: true, guide: null, links: null, exportName: "StLouis_Tornado_DataInput_export.csv" },
+    dt360: true, guide: null, links: null, exportName: "StLouis_Tornado_DataInput_export.csv", geo: "geo/stlouis.geojson" },
   marshall: { dataset: "marshall", name: "Marshall, NC 2024 flood (Helene)", title: "Flood Damage DB", sub: "Marshall, NC 2024 (Helene)",
     hazard: "flood", store: "recon_marshall_buildings", addr: "complete address", center: [35.7965, -82.6845],
     dt360: false, exportName: "Marshall_Flood_DataInput_export.csv", geo: "geo/marshall.geojson",
@@ -1852,22 +1856,44 @@ function renderMap() {
   }, 50);
 }
 
-// ── Study zone and river (flood events) ─────────────────────────────
-// geo/<event>.geojson is built by tools/build_geo.py: the study zone outline from the event's
+// ── Map overlays: study zone and river (floods), NWS EF contours (St. Louis) ──
+// For St. Louis, geo/stlouis.geojson is built by tools/build_ef_contours.py from the NWS Damage
+// Assessment Toolkit. For the floods, geo/<event>.geojson is built by tools/build_geo.py: the study zone outline from the event's
 // Google My Maps (which students can't open with Penn State accounts) and the NHD river used for
 // the workbook's river distances. riverDist reproduces those distances to within 1 m (2026-12-03).
 let GEO = null, geoErr = "";
 const geoReady = !EV.geo ? Promise.resolve(null) : fetch(EV.geo).then(function(r) {
   if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
 }).then(function(g) { GEO = g; return g; }).catch(function(err) {
-  geoErr = "Couldn't load the study zone and river: " + err.message;
+  geoErr = "Couldn't load the map overlay (" + EV.geo + "): " + err.message;
   setStatus(geoErr, "err");
   return null;
 });
+// NWS EF colors as the Damage Assessment Toolkit draws them, so the map matches what students see there.
+const EF_COLORS = ["#4ab3e6", "#38a800", "#e6c700", "#ff8c00", "#e60000", "#c800ff"];
+function addEFLayer(map, g) {
+  const feats = g.features.filter(f => f.properties.kind === "ef_contour");
+  if (!feats.length) return;
+  const layer = L.geoJSON({ type: "FeatureCollection", features: feats }, { interactive: false,
+    style: f => ({ color: EF_COLORS[f.properties.ef] || "#888", weight: 2, opacity: 0.9,
+                   fillColor: EF_COLORS[f.properties.ef] || "#888", fillOpacity: 0.12 }) }).addTo(map);
+  const efs = [...new Set(feats.map(f => f.properties.ef))].sort();
+  const legend = L.control({ position: "bottomleft" });
+  legend.onAdd = function() {
+    const d = L.DomUtil.create("div", "ef-legend");
+    d.innerHTML = '<label><input type="checkbox" checked> NWS EF contours</label>'
+      + efs.map(n => '<div><i style="border-color:' + EF_COLORS[n] + ';background:' + EF_COLORS[n] + '33"></i>EF' + n + '</div>').join("");
+    L.DomEvent.disableClickPropagation(d);
+    d.querySelector("input").onchange = function() { this.checked ? layer.addTo(map) : map.removeLayer(layer); };
+    return d;
+  };
+  legend.addTo(map);
+}
 function addGeoLayer(map) {
   geoReady.then(function(g) {
     if (!g || !map) return;
-    L.geoJSON(g, { interactive: false, filter: f => f.properties.kind !== "river_area",
+    addEFLayer(map, g);
+    L.geoJSON(g, { interactive: false, filter: f => f.properties.kind !== "river_area" && f.properties.kind !== "ef_contour",
       style: f => f.properties.kind === "study_zone"
         ? { color: "#F57C00", weight: 3, fill: false, dashArray: "6 4" }
         : { color: "#4aa3ff", weight: 2, opacity: 0.9 } }).addTo(map);
