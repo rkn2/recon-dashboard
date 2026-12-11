@@ -1441,6 +1441,44 @@ const TILES = {
   satellite: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attr: "&copy; Esri" }
 };
 let tileMode = "satellite";
+// Street names over the satellite imagery, as in Google's hybrid view (Esri reference layers: roads with their
+// names, then neighborhood and place names). The free labels-only alternatives have no street names or need a key
+// (checked 2026-12-11). A "Street names" checkbox on each map hides them to see the roofs.
+const LABEL_URLS = [
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}",
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+];
+let labelsOn = true;
+try { labelsOn = localStorage.getItem("recon_street_names") !== "off"; } catch(e) {}
+function addLabels(map) {
+  if (!map.getPane("labels")) {
+    map.createPane("labels");
+    map.getPane("labels").style.zIndex = 450;          // above the contours and study zone, below pins
+    map.getPane("labels").style.pointerEvents = "none";
+  }
+  const group = L.layerGroup(LABEL_URLS.map(u => L.tileLayer(u, { pane: "labels", maxZoom: 20, maxNativeZoom: 19 })));
+  if (labelsOn) group.addTo(map);
+  const box = L.control({ position: "topright" });
+  box.onAdd = function() {
+    const d = L.DomUtil.create("div", "ef-legend");
+    d.innerHTML = '<label><input type="checkbox"' + (labelsOn ? " checked" : "") + '> Street names</label>';
+    L.DomEvent.disableClickPropagation(d);
+    d.querySelector("input").onchange = function() {
+      labelsOn = this.checked;
+      try { localStorage.setItem("recon_street_names", labelsOn ? "on" : "off"); } catch(e) {}
+      labelsOn ? group.addTo(map) : map.removeLayer(group);
+    };
+    return d;
+  };
+  box.addTo(map);
+  group.box = box;
+  return group;
+}
+let labelGroup = null;
+function setLabels() {   // only on satellite; the street map already has names
+  if (labelGroup) { leafMap.removeLayer(labelGroup); labelGroup.box.remove(); labelGroup = null; }
+  if (tileMode === "satellite") labelGroup = addLabels(leafMap);
+}
 
 function initMap() {
   if (leafMap) return;
@@ -1448,6 +1486,7 @@ function initMap() {
   currentTileLayer = L.tileLayer(TILES[tileMode].url, {
     maxZoom: 20, attribution: TILES[tileMode].attr
   }).addTo(leafMap);
+  setLabels();
   addGeoLayer(leafMap);
   leafMap.on("click", function(ev) {
     const lat = Math.round(ev.latlng.lat * 1e6) / 1e6;
@@ -1467,6 +1506,7 @@ function switchTiles() {
   currentTileLayer = L.tileLayer(TILES[tileMode].url, {
     maxZoom: 20, attribution: TILES[tileMode].attr
   }).addTo(leafMap);
+  setLabels();
   updateMapUI();
 }
 
@@ -2277,6 +2317,7 @@ function initLandingMap(){
   if(!el||el.offsetHeight<10) return;
   landingMap=L.map("landing-map",{zoomControl:true}).setView(STL_CENTER,15);
   L.tileLayer(TILES.satellite.url,{maxZoom:20,attribution:TILES.satellite.attr}).addTo(landingMap);
+  addLabels(landingMap);
 
   // The green (finished) and yellow (to do) dots sit in one layer so a button can hide them,
   // which helps when looking at the aerial imagery under them. The choice is remembered in this browser.
