@@ -419,6 +419,7 @@ select {
 .nws-g span { color: var(--text-muted, var(--text)); }
 .nws-g b { font-weight: 500; }
 .nws-none { color: var(--text-muted, var(--text)); }
+.nws a { color: var(--accent); }
 .subhdr {
   font-size: 12.5px; font-weight: 600; margin: 18px 0 6px;
   padding-bottom: 3px; border-bottom: 1px solid var(--border);
@@ -2024,6 +2025,7 @@ function renderForm() {
   let h = `<h2 class="sec-title">${e(sec.t)}</h2>`;
   if (sec.d) h += `<p class="sec-desc">${e(sec.d)}</p>`;
   if (sec.id === "dmg" && fd.nws_match) h += renderNWS();
+  else if (sec.id === "dmg" && dt360Link()) h += `<div class="nws">${dt360Link()}</div>`;
   if (sec.id === "flood" && EV.geo) h += renderRiverBox();
 
   if (sec.layout === "cb") { h += renderCbSec(sec); }
@@ -2061,7 +2063,15 @@ function renderNWS() {
     if (fd.nws_ef_zone) h += `<div class="nws-g" style="margin-bottom:6px"><span>EF zone</span><b>${e(fd.nws_ef_zone)}</b></div>`;
     h += `<div class="nws-none">No NWS survey point for this building. ${e(why)}</div>`;
   }
-  return h + '</div>';
+  return h + dt360Link() + '</div>';
+}
+// Link out to DebrisTech's 360° drive after the storm, opened at this building's pin (St. Louis only).
+// The same viewer is embedded in the 360° after tab above.
+function dt360Link() {
+  const lat = parseFloat(fd.latitude), lon = parseFloat(fd.longitude);
+  if (!EV.dt360 || isNaN(lat) || isNaN(lon)) return "";
+  const url = DT360_VIEWER + "?v_lat=" + lat + "&v_lng=" + lon + "&v_label=" + encodeURIComponent((fd[ADDR] || "").split(",")[0]);
+  return `<div class="nws-dt" style="margin-top:8px">After the storm: <a href="${e(url)}" target="_blank" rel="noopener">Open the DebrisTech 360° viewer at this building &#8599;</a></div>`;
 }
 
 const GL = {h:"Horizontal (Floors, Roofs)",v:"Vertical (Walls)",pt:"Property Type",val:"Heritage Value",own:"Ownership"};
