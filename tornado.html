@@ -2403,18 +2403,31 @@ document.getElementById("bsearch").onkeydown = function(ev) {
   if (!q || /^#?\d+$/.test(q) || listed().length) return;
   const map = leafMap || landingMap;
   if (!map) return;
-  const c = EV.center, d = 0.15;   // only look near this event
-  const vb = [c[1] - d, c[0] + d, c[1] + d, c[0] - d].join(",");
-  setStatus("Finding " + q + "…", "");
+  // Only look near this event: the map overlay's extent (the whole EF contour track for St. Louis) plus about
+  // 2 km, or 0.15° around the center when there's no overlay.
+  const c = EV.center;
+  let box = [c[1] - 0.15, c[0] - 0.15, c[1] + 0.15, c[0] + 0.15];
+  if (GEO) {
+    const xs = [], ys = [];
+    const walk = a => typeof a[0] === "number" ? (xs.push(a[0]), ys.push(a[1])) : a.forEach(walk);
+    GEO.features.forEach(f => walk(f.geometry.coordinates));
+    box = [Math.min(box[0], Math.min(...xs) - 0.02), Math.min(box[1], Math.min(...ys) - 0.02),
+           Math.max(box[2], Math.max(...xs) + 0.02), Math.max(box[3], Math.max(...ys) + 0.02)];
+  }
+  const vb = [box[0], box[3], box[2], box[1]].join(",");
+  // The status bar is inside the building form, hidden on the overview, so say it under the search box too.
+  const say = (t, cls) => { setStatus(t, cls); const m = document.querySelector("#blist .list-empty");
+    if (m) { m.textContent = t; m.style.color = cls === "err" ? "var(--danger, #b3261e)" : ""; } };
+  say("Finding " + q + "…", "");
   fetch("https://nominatim.openstreetmap.org/search?q=" + encodeURIComponent(q) + "&format=json&limit=1&bounded=1&viewbox=" + vb,
         { headers: { "Accept": "application/json" } })
     .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
     .then(data => {
-      if (!data || !data.length) { setStatus("Couldn't find " + q + " near this event. Try the street number and name.", "err"); return; }
+      if (!data || !data.length) { say("Couldn't find " + q + " near this event. Check the street name, or try just the street.", "err"); return; }
       map.setView([+data[0].lat, +data[0].lon], 19);
-      setStatus("Centered on " + data[0].display_name.split(",").slice(0, 2).join(","), "");
+      say("Not in the sheet yet. Centered the map on " + data[0].display_name.split(",").slice(0, 2).join(",") + ".", "");
     })
-    .catch(err => setStatus("Address search failed: " + err.message, "err"));
+    .catch(err => say("Address search failed: " + err.message, "err"));
 };
 [["f-mine","mine"],["f-todo","todo"]].forEach(function(p) {
   const btn = document.getElementById(p[0]);
