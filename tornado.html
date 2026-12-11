@@ -1310,7 +1310,8 @@ function renderList() {
   document.getElementById("bcount").textContent = shown.length === blds.length ? blds.length + " buildings" : shown.length + " of " + blds.length;
   if (!shown.length) {
     el.innerHTML = '<div class="list-empty">' + (LF.mine && !document.getElementById("uname").value.trim()
-      ? 'Type your name above to see your buildings.' : 'No buildings match.') + '</div>';
+      ? 'Type your name above to see your buildings.'
+      : 'No buildings match.' + (LF.q && !/^\s*#?\d+\s*$/.test(LF.q) ? ' Press Enter to find it on the map.' : '')) + '</div>';
     return;
   }
   el.innerHTML = shown.map(b => {
@@ -2395,6 +2396,26 @@ document.getElementById("uname").oninput = function() {
   clearTimeout(unameTimer); unameTimer = setTimeout(renderList, 300);
 };
 document.getElementById("bsearch").oninput = function() { LF.q = this.value; renderList(); };
+// Enter on an address that isn't in the sheet centers the map on it (open building's map, or the overview map).
+document.getElementById("bsearch").onkeydown = function(ev) {
+  if (ev.key !== "Enter") return;
+  const q = this.value.trim();
+  if (!q || /^#?\d+$/.test(q) || listed().length) return;
+  const map = leafMap || landingMap;
+  if (!map) return;
+  const c = EV.center, d = 0.15;   // only look near this event
+  const vb = [c[1] - d, c[0] + d, c[1] + d, c[0] - d].join(",");
+  setStatus("Finding " + q + "…", "");
+  fetch("https://nominatim.openstreetmap.org/search?q=" + encodeURIComponent(q) + "&format=json&limit=1&bounded=1&viewbox=" + vb,
+        { headers: { "Accept": "application/json" } })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(data => {
+      if (!data || !data.length) { setStatus("Couldn't find " + q + " near this event. Try the street number and name.", "err"); return; }
+      map.setView([+data[0].lat, +data[0].lon], 19);
+      setStatus("Centered on " + data[0].display_name.split(",").slice(0, 2).join(","), "");
+    })
+    .catch(err => setStatus("Address search failed: " + err.message, "err"));
+};
 [["f-mine","mine"],["f-todo","todo"]].forEach(function(p) {
   const btn = document.getElementById(p[0]);
   btn.setAttribute("aria-pressed", LF[p[1]] ? "true" : "false");
