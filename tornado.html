@@ -675,7 +675,7 @@ const S = {
       {k:"building_regular_shape",l:"Regular Shape",t:"text"},{k:"exposure_category",l:"Exposure Cat.",t:"text"},
       {k:"building_rigid",l:"Rigid",t:"text"},
     ]},
-    {id:"structural",t:"Structural Systems",d:"Uncertainty: 1 = certain, 2 = probable, 3 = guess.",f:[
+    {id:"structural",t:"Structural Systems",d:"Certainty: 3 = very certain, 2 = somewhat, 1 = very uncertain.",f:[
       {k:"roof_shape_u",l:"Roof Shape",t:"select",o:["complex","complex_gable","complex_hip","cross_gable","flat","gable","gable-hip_combo","gambrel","hip","mansard","monoslope","un","ot"],h:"Use complex_gable or complex_hip when one shape dominates, complex if it's a mix, and add detail in notes."},
       {k:"roof_slope_u",l:"Roof Slope (°)",t:"number",h:"Roof pitch in degrees, 0 for a flat roof. If there are several slopes, use the one covering most of the building."},
       {k:"construction_type_u",l:"Construction Type",t:"select",o:["wooden_light_frame","wood_frame","wooden_ot","steel_light_frame","steel_frame_masonry_shear_wall","steel_frame","concrete_un","rf_masonry","masonry_un","composite","un","ot"],h:"Judge from the decade it was built, what the walls are made of and how it's used. Historic brick buildings will almost always be masonry_un."},
@@ -2105,7 +2105,7 @@ function renderCbSec(sec) {
 function renderFG(f) {
   const v = fd[f.k]; const fw = f.t==="ta" ? " fw" : "";
   let h = `<div class="fg${fw}"><div class="fl">${e(f.l)}`;
-  let tip = f.h || (f.t === "unc" ? "How sure you are of the field before this one. 1 is certain, 2 probable, 3 a guess." : "");
+  let tip = f.h || (f.t === "unc" ? "How sure you are of the field before this one. 3 is very certain, 2 somewhat, 1 very uncertain." : "");
   if (EV.hazard !== "tornado") tip = tip.replace(/\btornado\b/g, EV.hazard).replace(/\bTornado\b/g, EV.hazard[0].toUpperCase() + EV.hazard.slice(1));
   if (tip) h += ` <span class="hi">?<span class="tt">${e(tip)}</span></span>`;
   const w = numWarn(f, v);
@@ -2170,7 +2170,7 @@ function renderIn(f, val) {
     case "rtg":
       return `<div class="rtg">${[0,1,2,3,4,5].map(n => `<button type="button" class="${String(v)===String(n)?'on':''}" data-k="${e(f.k)}" data-v="${n}" onclick="bc(this)">${n}</button>`).join("")}</div>`;
     case "unc":
-      return `<div class="ug">${[1,2,3].map(n => `<button type="button" class="${String(v)===String(n)?'on':''}" data-k="${e(f.k)}" data-v="${n}" onclick="bc(this)" title="${['','Certain','Probable','Guess'][n]}">${n}</button>`).join("")}</div>`;
+      return `<div class="ug">${[1,2,3].map(n => `<button type="button" class="${String(v)===String(n)?'on':''}" data-k="${e(f.k)}" data-v="${n}" onclick="bc(this)" title="${['','Very uncertain','Somewhat','Very certain'][n]}">${n}</button>`).join("")}</div>`;
     case "cb": return `<input type="checkbox" ${dk} ${v==="yes"?"checked":""}>`;
     default: return `<input type="text" ${dk} value="${e(v)}">`;
   }
