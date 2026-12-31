@@ -1,7 +1,44 @@
-{"1-chasing_stories":{"who":"@chasing_stories","when":"during the flood","what":"Drone over the State House and downtown, waterline across whole blocks"},
- "2-_real_vermont":{"who":"@therealvermont","when":"15 July 2023 (on screen)","what":"Walking downtown four days after. Gut-out debris at the kerb outside each building"},
- "3-_geen_mountian":{"who":"unknown","when":"not established","what":"Not yet reviewed"},
- "4-_berna":{"who":"@bernadettebresset","when":"during the flood","what":"Elevated oblique, water standing against buildings"},
- "5-_alec":{"who":"unknown","when":"not established","what":"Not yet reviewed"},
- "6-_ashley":{"who":"unknown","when":"not established","what":"Not yet reviewed"},
- "7-_vermont_public":{"who":"@vermontpublic","when":"about a week after","what":"Walking tour down Main St, debris pile outside every storefront"}}
+{
+ "1-chasing_stories": {
+  "who": "@chasing_stories",
+  "when": "during the flood",
+  "what": "Drone over the State House and downtown, waterline across whole blocks",
+  "who_reviews": "Amelia"
+ },
+ "2-_real_vermont": {
+  "who": "@therealvermont",
+  "when": "15 July 2023 (on screen)",
+  "what": "Walking downtown four days after. Gut-out debris at the kerb outside each building",
+  "who_reviews": "Kaya"
+ },
+ "3-_geen_mountian": {
+  "who": "unknown",
+  "when": "not established",
+  "what": "Not yet reviewed",
+  "who_reviews": "Owen"
+ },
+ "4-_berna": {
+  "who": "@bernadettebresset",
+  "when": "during the flood",
+  "what": "Elevated oblique, water standing against buildings",
+  "who_reviews": "Owen"
+ },
+ "5-_alec": {
+  "who": "unknown",
+  "when": "not established",
+  "what": "Not yet reviewed",
+  "who_reviews": "Gianna"
+ },
+ "6-_ashley": {
+  "who": "unknown",
+  "when": "not established",
+  "what": "Not yet reviewed",
+  "who_reviews": "Gianna"
+ },
+ "7-_vermont_public": {
+  "who": "@vermontpublic",
+  "when": "about a week after",
+  "what": "Walking tour down Main St, debris pile outside every storefront",
+  "who_reviews": "Amelia"
+ }
+}

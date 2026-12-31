@@ -23,6 +23,15 @@
         padding:4px 8px;border-radius:4px;background:#eef3f6;color:var(--accent)}
   .when.dated{background:#f6ece6;color:var(--warm)}
   .vh span.what{color:var(--muted);font-size:13.5px}
+  .who{font:600 11.5px/1 ui-sans-serif,system-ui;letter-spacing:.04em;text-transform:uppercase;
+       padding:4px 8px;border-radius:4px;background:#eef1ee;color:var(--good)}
+  .vid.notmine{opacity:.42}
+  .vid.notmine .grid{display:none}
+  .vid.notmine .vh{cursor:pointer}
+  .picker{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .picker button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+  .picker button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .picker span{color:var(--muted);font-size:13px;margin-right:4px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;padding:14px 16px}
   figure{margin:0;position:relative;cursor:pointer;border-radius:6px;overflow:hidden;border:2px solid transparent;background:#000}
   figure.tagged{border-color:var(--good)}
@@ -58,7 +67,9 @@
   <h1>Montpelier flood video review</h1>
   <p class="sub">Seven phone videos of the July 2023 flood, sampled every three seconds. Two carry a date on screen.
   If you recognise one of your buildings, click the frame and record it. Debris stacked at the kerb tells you a ground
-  floor was gutted, which the later street imagery cannot show you.</p>
+  floor was gutted, which the later street imagery cannot show you. Your notes stay in this browser until you press
+  Copy all tags, so copy them out before you close the page.</p>
+  <div class="picker" id="picker"><span>Whose videos</span></div>
 </header>
 <main id="main"></main>
 <dialog id="dlg"><div class="dlg">
@@ -104,13 +115,39 @@ const main=document.getElementById("main");
 main.innerHTML=Object.entries(byVid).map(([v,fs])=>{
   const m=vids[v]||{};
   const dated=/\d{4}/.test(m.when||"")?"dated":"";
-  return `<section class="vid"><div class="vh"><b>${v.replace(/^\d+-_?/,"").replace(/_/g," ")}</b>
+  return `<section class="vid" data-v="${v}"><div class="vh"><b>${v.replace(/^\d+-_?/,"").replace(/_/g," ")}</b>
     <span class="when ${dated}">${m.when||"date unknown"}</span>
+    ${m.who_reviews?`<span class="who">${m.who_reviews}</span>`:""}
     <span class="what">${m.who||""} — ${m.what||""}</span></div>
     <div class="grid">${fs.map(f=>`<figure data-f="${f.file}">
       <div class="cell" style="${cellStyle(f.video,f.i)}"></div>
       <span class="dot"></span><figcaption>${f.ts}</figcaption></figure>`).join("")}</div></section>`;
 }).join("");
+// who is reviewing
+const NAMES=[...new Set(Object.values(vids).map(v=>v.who_reviews).filter(Boolean))];
+let me=null; try{me=localStorage.getItem("mpl-video-who")}catch(e){}
+const picker=document.getElementById("picker");
+picker.insertAdjacentHTML("beforeend",
+  NAMES.map(n=>`<button data-n="${n}">${n}</button>`).join("")+`<button data-n="">Everyone</button>`);
+function applyWho(){
+  picker.querySelectorAll("button").forEach(b=>b.classList.toggle("on",(b.dataset.n||null)===me));
+  document.querySelectorAll("section.vid").forEach(sec=>{
+    const w=(vids[sec.dataset.v]||{}).who_reviews;
+    sec.classList.toggle("notmine", !!me && w!==me);
+  });
+}
+picker.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return;
+  me=b.dataset.n||null;
+  try{me?localStorage.setItem("mpl-video-who",me):localStorage.removeItem("mpl-video-who")}catch(e){}
+  applyWho();
+});
+main.addEventListener("click",e=>{
+  const vh=e.target.closest(".vh"); if(!vh)return;
+  const sec=vh.closest("section.vid");
+  if(sec.classList.contains("notmine")) sec.classList.remove("notmine");
+});
+
 const dlg=document.getElementById("dlg");
 let cur=null;
 const paint=()=>{
@@ -148,7 +185,7 @@ document.getElementById("copy").onclick=async()=>{
     setTimeout(()=>document.getElementById("copy").textContent="Copy all tags",1600);}
   catch(e){document.getElementById("copy").textContent="Press ⌘C";}
 };
-paint();
+paint();applyWho();
 </script>
 </body>
 </html>
