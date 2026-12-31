@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montpelier flood video review</title>
+<meta name="description" content="Review frames from seven videos of the July 2023 Montpelier flood and tag the buildings you recognise.">
+<style>
+  :root{
+    --ink:#1b1d1f; --muted:#6a7178; --line:#e0e2e5; --bg:#f7f7f6; --card:#fff;
+    --accent:#2d5d7c; --warm:#b4552d; --good:#3f7a52;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 "Iowan Old Style",Georgia,serif;color:var(--ink);background:var(--bg)}
+  header{padding:30px 26px 22px;border-bottom:1px solid var(--line);background:var(--card)}
+  h1{margin:0 0 6px;font-size:25px;font-weight:600;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:66ch;font-size:14.5px}
+  main{padding:22px 26px 90px;max-width:1500px;margin:0 auto}
+  .vid{background:var(--card);border:1px solid var(--line);border-radius:9px;margin-bottom:22px;overflow:hidden}
+  .vh{padding:13px 16px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+  .vh b{font-size:16px}
+  .when{font:600 11.5px/1 ui-sans-serif,system-ui;letter-spacing:.04em;text-transform:uppercase;
+        padding:4px 8px;border-radius:4px;background:#eef3f6;color:var(--accent)}
+  .when.dated{background:#f6ece6;color:var(--warm)}
+  .vh span.what{color:var(--muted);font-size:13.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;padding:14px 16px}
+  figure{margin:0;position:relative;cursor:pointer;border-radius:6px;overflow:hidden;border:2px solid transparent;background:#000}
+  figure.tagged{border-color:var(--good)}
+  figure .cell{width:100%;aspect-ratio:150/267;background-repeat:no-repeat;background-size:var(--bw) var(--bh)}
+  figcaption{position:absolute;left:0;bottom:0;right:0;padding:4px 7px;font:600 11px/1 ui-monospace,monospace;
+             color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+  .dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--good);display:none}
+  figure.tagged .dot{display:block}
+  dialog{border:none;border-radius:10px;padding:0;max-width:min(880px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  dialog::backdrop{background:rgba(20,22,24,.72)}
+  .dlg{display:grid;grid-template-columns:minmax(0,1fr) 300px}
+  .dlg .big{width:100%;background:#000;aspect-ratio:150/267;max-height:76vh;
+            background-repeat:no-repeat;background-size:var(--bw) var(--bh)}
+  .pane{padding:18px;border-left:1px solid var(--line)}
+  .pane h3{margin:0 0 3px;font-size:15px}
+  .pane p.meta{margin:0 0 14px;color:var(--muted);font-size:13px}
+  label{display:block;font:600 12px/1.6 ui-sans-serif,system-ui;color:var(--muted);margin-bottom:3px}
+  input,textarea,select{width:100%;font:14px/1.5 inherit;padding:7px 9px;border:1px solid var(--line);
+         border-radius:5px;background:#fff;margin-bottom:12px;font-family:ui-sans-serif,system-ui}
+  textarea{min-height:76px;resize:vertical}
+  button{font:600 13.5px/1 ui-sans-serif,system-ui;padding:9px 14px;border-radius:6px;border:1px solid var(--accent);
+         background:var(--accent);color:#fff;cursor:pointer}
+  button.ghost{background:#fff;color:var(--accent)}
+  .row{display:flex;gap:8px}
+  footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+         padding:11px 26px;display:flex;gap:14px;align-items:center;font-size:13.5px}
+  footer .count{color:var(--muted);margin-right:auto}
+  @media(max-width:760px){.dlg{grid-template-columns:1fr}.pane{border-left:none;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Montpelier flood video review</h1>
+  <p class="sub">Seven phone videos of the July 2023 flood, sampled every three seconds. Two carry a date on screen.
+  If you recognise one of your buildings, click the frame and record it. Debris stacked at the kerb tells you a ground
+  floor was gutted, which the later street imagery cannot show you.</p>
+</header>
+<main id="main"></main>
+<dialog id="dlg"><div class="dlg">
+  <div class="big" id="dimg" role="img" aria-label="selected frame"></div>
+  <div class="pane">
+    <h3 id="dtitle">Frame</h3>
+    <p class="meta" id="dmeta"></p>
+    <label for="addr">Building</label>
+    <input id="addr" list="addrs" placeholder="start typing an address" autocomplete="off">
+    <datalist id="addrs"></datalist>
+    <label for="what">What you can see</label>
+    <textarea id="what" placeholder="debris pile at the kerb, water to the sill, shopfront intact…"></textarea>
+    <div class="row">
+      <button id="save">Save</button>
+      <button class="ghost" id="clear">Clear</button>
+      <button class="ghost" id="close">Close</button>
+    </div>
+  </div>
+</div></dialog>
+<footer>
+  <span class="count" id="count">No frames tagged yet</span>
+  <button class="ghost" id="copy">Copy all tags</button>
+</footer>
+<script type="module">
+const KEY="mpl-video-tags-v1";
+let tags={}; try{tags=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){tags={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(tags))}catch(e){}};
+const [sprites,vids,addrs]=await Promise.all([
+  fetch("sprites.json").then(r=>r.json()),
+  fetch("videos.json").then(r=>r.json()),
+  fetch("addresses.json").then(r=>r.json())]);
+const frames=[];
+for(const [v,m] of Object.entries(sprites))
+  for(const f of m.frames) frames.push({file:`${v}#${f.i}`,video:v,t:f.t,ts:f.ts,i:f.i});
+const cellStyle=(v,i)=>{const m=sprites[v];
+  const x=(i%m.cols)*100/(m.cols-1||1), y=Math.floor(i/m.cols)*100/(m.rows-1||1);
+  return `background-image:url('sprites/${v}.jpg');background-position:${m.cols>1?x:0}% ${m.rows>1?y:0}%;`+
+         `--bw:${m.cols*100}%;--bh:${m.rows*100}%`;};
+document.getElementById("addrs").innerHTML=addrs.map(a=>`<option value="${a.addr}">${a.who}</option>`).join("");
+const byVid={};
+for(const f of frames)(byVid[f.video] ||= []).push(f);
+const main=document.getElementById("main");
+main.innerHTML=Object.entries(byVid).map(([v,fs])=>{
+  const m=vids[v]||{};
+  const dated=/\d{4}/.test(m.when||"")?"dated":"";
+  return `<section class="vid"><div class="vh"><b>${v.replace(/^\d+-_?/,"").replace(/_/g," ")}</b>
+    <span class="when ${dated}">${m.when||"date unknown"}</span>
+    <span class="what">${m.who||""} — ${m.what||""}</span></div>
+    <div class="grid">${fs.map(f=>`<figure data-f="${f.file}">
+      <div class="cell" style="${cellStyle(f.video,f.i)}"></div>
+      <span class="dot"></span><figcaption>${f.ts}</figcaption></figure>`).join("")}</div></section>`;
+}).join("");
+const dlg=document.getElementById("dlg");
+let cur=null;
+const paint=()=>{
+  document.querySelectorAll("figure").forEach(fg=>
+    fg.classList.toggle("tagged",!!tags[fg.dataset.f]));
+  const n=Object.keys(tags).length;
+  document.getElementById("count").textContent=n?`${n} frame${n>1?"s":""} tagged`:"No frames tagged yet";
+};
+main.addEventListener("click",e=>{
+  const fg=e.target.closest("figure"); if(!fg)return;
+  cur=fg.dataset.f;
+  const f=frames.find(x=>x.file===cur);
+  if(!f)return;
+  document.getElementById("dimg").setAttribute("style",cellStyle(f.video,f.i));
+  document.getElementById("dtitle").textContent=f.video.replace(/^\d+-_?/,"").replace(/_/g," ");
+  document.getElementById("dmeta").textContent=`at ${f.ts} — ${(vids[f.video]||{}).when||"date unknown"}`;
+  document.getElementById("addr").value=(tags[cur]||{}).addr||"";
+  document.getElementById("what").value=(tags[cur]||{}).what||"";
+  dlg.showModal();
+});
+document.getElementById("save").onclick=()=>{
+  const a=document.getElementById("addr").value.trim(), w=document.getElementById("what").value.trim();
+  if(a||w){const f=frames.find(x=>x.file===cur);tags[cur]={addr:a,what:w,video:f.video,ts:f.ts};}
+  else delete tags[cur];
+  save();paint();dlg.close();
+};
+document.getElementById("clear").onclick=()=>{delete tags[cur];save();paint();dlg.close();};
+document.getElementById("close").onclick=()=>dlg.close();
+document.getElementById("copy").onclick=async()=>{
+  const rows=[["building","video","timecode","what you can see"],
+    ...Object.values(tags).map(t=>[t.addr,t.video,t.ts,t.what])];
+  const txt=rows.map(r=>r.join("\t")).join("\n");
+  try{await navigator.clipboard.writeText(txt);
+    document.getElementById("copy").textContent="Copied";
+    setTimeout(()=>document.getElementById("copy").textContent="Copy all tags",1600);}
+  catch(e){document.getElementById("copy").textContent="Press ⌘C";}
+};
+paint();
+</script>
+</body>
+</html>
