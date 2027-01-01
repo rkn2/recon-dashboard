@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Montpelier flood video review</title>
-<meta name="description" content="Review frames from seven videos of the July 2023 Montpelier flood and tag the buildings you recognise.">
+<meta name="description" content="Review frames from sixteen videos of the July 2023 Montpelier flood and tag the buildings you recognise.">
 <style>
   :root{
     --ink:#1b1d1f; --muted:#6a7178; --line:#e0e2e5; --bg:#f7f7f6; --card:#fff;
@@ -35,7 +35,7 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px;padding:14px 16px}
   figure{margin:0;position:relative;cursor:pointer;border-radius:6px;overflow:hidden;border:2px solid transparent;background:#000}
   figure.tagged{border-color:var(--good)}
-  figure .cell{width:100%;aspect-ratio:150/267;background-repeat:no-repeat;background-size:var(--bw) var(--bh)}
+  figure .cell{width:100%;aspect-ratio:var(--ar,150/267);background-repeat:no-repeat;background-size:var(--bw) var(--bh)}
   figcaption{position:absolute;left:0;bottom:0;right:0;padding:4px 7px;font:600 11px/1 ui-monospace,monospace;
              color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78))}
   .dot{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--good);display:none}
@@ -43,7 +43,7 @@
   dialog{border:none;border-radius:10px;padding:0;max-width:min(880px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
   dialog::backdrop{background:rgba(20,22,24,.72)}
   .dlg{display:grid;grid-template-columns:minmax(0,1fr) 300px}
-  .dlg .big{width:100%;background:#000;aspect-ratio:150/267;max-height:76vh;
+  .dlg .big{width:100%;background:#000;aspect-ratio:var(--ar,150/267);max-height:76vh;
             background-repeat:no-repeat;background-size:var(--bw) var(--bh)}
   .pane{padding:18px;border-left:1px solid var(--line)}
   .pane h3{margin:0 0 3px;font-size:15px}
@@ -65,10 +65,12 @@
 <body>
 <header>
   <h1>Montpelier flood video review</h1>
-  <p class="sub">Seven phone videos of the July 2023 flood, sampled every three seconds. Two carry a date on screen.
-  If you recognise one of your buildings, click the frame and record it. Debris stacked at the kerb tells you a ground
-  floor was gutted, which the later street imagery cannot show you. Your notes stay in this browser until you press
-  Copy all tags, so copy them out before you close the page.</p>
+  <p class="sub">These sixteen videos cover the July 2023 flood and the months around it. Frames are taken every
+  three seconds, or every six for the three longest. The badge on each video says what is known about when it was
+  filmed. A badge that begins with the word uploaded means we only know when it was posted, and the footage itself
+  could be older. If you recognise one of your buildings, click the frame and record it. Debris stacked at the kerb
+  tells you a ground floor was gutted, which the later street imagery cannot show you. Your notes stay in this
+  browser until you press Copy all tags, so copy them out before you close the page.</p>
   <div class="picker" id="picker"><span>Whose videos</span></div>
 </header>
 <main id="main"></main>
@@ -107,14 +109,14 @@ for(const [v,m] of Object.entries(sprites))
 const cellStyle=(v,i)=>{const m=sprites[v];
   const x=(i%m.cols)*100/(m.cols-1||1), y=Math.floor(i/m.cols)*100/(m.rows-1||1);
   return `background-image:url('sprites/${v}.jpg');background-position:${m.cols>1?x:0}% ${m.rows>1?y:0}%;`+
-         `--bw:${m.cols*100}%;--bh:${m.rows*100}%`;};
+         `--bw:${m.cols*100}%;--bh:${m.rows*100}%;--ar:${m.w}/${m.h}`;};
 document.getElementById("addrs").innerHTML=addrs.map(a=>`<option value="${a.addr}">${a.who}</option>`).join("");
 const byVid={};
 for(const f of frames)(byVid[f.video] ||= []).push(f);
 const main=document.getElementById("main");
 main.innerHTML=Object.entries(byVid).map(([v,fs])=>{
   const m=vids[v]||{};
-  const dated=/\d{4}/.test(m.when||"")?"dated":"";
+  const dated=/\d{4}/.test(m.when||"")&&!/^uploaded/.test(m.when||"")?"dated":"";
   return `<section class="vid" data-v="${v}"><div class="vh"><b>${v.replace(/^\d+-_?/,"").replace(/_/g," ")}</b>
     <span class="when ${dated}">${m.when||"date unknown"}</span>
     ${m.who_reviews?`<span class="who">${m.who_reviews}</span>`:""}
